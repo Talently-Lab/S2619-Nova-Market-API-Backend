@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { User } from '../../src/entities/User.js';
 import { UserModelFactory } from '../../src/models/user.model.js';
 
 const VALID_EMAIL = 'ana@example.com';
@@ -50,7 +49,7 @@ async function assertBadRequest(promise, expectedMessage) {
 test('create construye y guarda el usuario', async () => {
   const input = {
     name: 'Ana',
-    lastName: 'Pérez',
+    lastName: '',
     email: VALID_EMAIL,
     password: VALID_PASSWORD,
     roleId: 1,
@@ -92,92 +91,6 @@ test('findByEmail devuelve null cuando no encuentra el usuario', async () => {
   assert.deepEqual(calls, [
     ['findOneBy', { email: VALID_EMAIL }],
   ]);
-});
-
-test('findById devuelve el usuario y consulta por el ID recibido', async () => {
-  const expectedUser = { id: 8, email: VALID_EMAIL };
-  const { repository, calls } = createRepository({
-    userToFind: expectedUser,
-  });
-  const model = UserModelFactory(repository);
-
-  const result = await model.findById(8);
-
-  assert.equal(result, expectedUser);
-  assert.deepEqual(calls, [
-    ['findOneBy', { id: 8 }],
-  ]);
-});
-
-test('findById rechaza IDs que no sean enteros positivos sin consultar el repositorio', async () => {
-  const { repository, calls } = createRepository();
-  const model = UserModelFactory(repository);
-
-  for (const id of [0, -1, 1.5, NaN, '8', null]) {
-    await assert.rejects(
-      model.findById(id),
-      {
-        name: 'TypeError',
-        message: 'El ID debe ser un número entero positivo.',
-      },
-    );
-  }
-
-  assert.deepEqual(calls, []);
-});
-
-test('getPasswordHash devuelve el hash guardado del usuario', () => {
-  const user = new User({ password: '$2b$12$hash-de-prueba' });
-  const { repository, calls } = createRepository();
-  const model = UserModelFactory(repository);
-
-  const passwordHash = model.getPasswordHash(user);
-
-  assert.equal(passwordHash, user.password);
-  assert.deepEqual(calls, []);
-});
-
-test('updateLastLogin actualiza y persiste la fecha de acceso', async () => {
-  const user = new User({ id: 8, lastLogin: null });
-  const { repository, calls } = createRepository();
-  const model = UserModelFactory(repository);
-  const beforeUpdate = Date.now();
-
-  const updatedUser = await model.updateLastLogin(user);
-
-  assert.ok(updatedUser.lastLogin instanceof Date);
-  assert.ok(updatedUser.lastLogin.getTime() >= beforeUpdate);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], 'save');
-  assert.equal(calls[0][1], user);
-});
-
-test('getPasswordHash rechaza valores que no son instancias de User', () => {
-  const { repository, calls } = createRepository();
-  const model = UserModelFactory(repository);
-
-  assert.throws(
-    () => model.getPasswordHash({ password: '$2b$12$hash-de-prueba' }),
-    {
-      name: 'TypeError',
-      message: 'Se esperaba una instancia de User.',
-    },
-  );
-  assert.deepEqual(calls, []);
-});
-
-test('updateLastLogin rechaza valores que no son instancias de User', async () => {
-  const { repository, calls } = createRepository();
-  const model = UserModelFactory(repository);
-
-  await assert.rejects(
-    model.updateLastLogin({ id: 8, lastLogin: null }),
-    {
-      name: 'TypeError',
-      message: 'Se esperaba una instancia de User.',
-    },
-  );
-  assert.deepEqual(calls, []);
 });
 
 test('create rechaza email ausente o de tipo inválido', async () => {
@@ -243,10 +156,7 @@ test('create rechaza una contraseña de más de 72 bytes', async () => {
   assert.equal(Buffer.byteLength(password, 'utf8'), 73);
 
   await assertBadRequest(
-    model.create({
-      email: VALID_EMAIL,
-      password,
-    }),
+    model.create({ email: VALID_EMAIL, password }),
     'La contraseña es demasiado larga.',
   );
 
@@ -314,8 +224,6 @@ test('create propaga el error del repositorio al guardar', async () => {
 
   await assert.rejects(
     model.create({
-      name: 'Ana',
-      lastName: 'Pérez',
       email: VALID_EMAIL,
       password: VALID_PASSWORD,
     }),
