@@ -182,7 +182,7 @@ export async function getProductById(id, user) {
     throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
   }
 
-  if (user && resolveRoleName(user) === 'Usuario' && !product.public || !user) {
+  if (((user && resolveRoleName(user) === 'Usuario') || !user) && !product.public) {
     throw createHttpError(403, 'No tienes permisos para acceder a este producto.');
   }
 
