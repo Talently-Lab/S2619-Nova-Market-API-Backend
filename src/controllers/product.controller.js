@@ -10,7 +10,7 @@ import {
 // GET /api/products
 export async function getProducts(req, res, next) {
   try {
-    const result = await listProducts(req.query);
+    const result = await listProducts(req.query, req.user);
     return res.status(200).json({
       status_code: 200,
       status_description: 'Productos obtenidos correctamente.',
@@ -38,7 +38,7 @@ export async function getProductCategories(req, res, next) {
 // GET /api/products/:id
 export async function getProduct(req, res, next) {
   try {
-    const product = await getProductById(req.params.id);
+    const product = await getProductById(req.params.id, req.user);
     return res.status(200).json({
       status_code: 200,
       status_description: 'Producto obtenido correctamente.',

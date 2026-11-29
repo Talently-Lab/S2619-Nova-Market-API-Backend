@@ -4,6 +4,23 @@ import { createHttpError } from '../utils/http-error.js';
 // ─── Helpers de validación ────────────────────────────────────────────────────
 
 const REQUIRED_CREATE_FIELDS = ['code', 'name', 'price'];
+const ROLE_ID_MAP = {
+  1: 'Usuario',
+  2: 'Admin',
+};
+
+function resolveRoleName(payload) {
+  if (typeof payload?.roleDescription === 'string' && payload.roleDescription.trim()) {
+    return payload.roleDescription.trim();
+  }
+
+  const roleId = Number(payload?.roleId);
+  if (Number.isInteger(roleId) && ROLE_ID_MAP[roleId]) {
+    return ROLE_ID_MAP[roleId];
+  }
+
+  throw createHttpError(500, 'no se pudo obtener el rol del usuario');
+}
 
 function validateProductBody(body, { isUpdate = false } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -46,12 +63,17 @@ function validateProductBody(body, { isUpdate = false } = {}) {
 }
 
 function sanitizeProductData(body, { isUpdate = false } = {}) {
-  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'stock', 'stock_status', 'public', 'category_id', 'category_name', 'is_active'];
+  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'stock', 'stock_status', 'public', 'is_published', 'category_id', 'category_name', 'is_active'];
   const data = {};
   for (const key of allowed) {
     if (body[key] !== undefined) {
       data[key] = body[key];
     }
+  }
+
+  if (data.is_published !== undefined) {
+    data.public = data.is_published;
+    delete data.is_published;
   }
 
   if (data.price !== undefined) data.price = Number(data.price);
@@ -91,7 +113,7 @@ function buildProductResponse(product) {
 
 // ─── Servicios ────────────────────────────────────────────────────────────────
 
-export async function listProducts(query) {
+export async function listProducts(query, user) {
   const {
     category,
     search,
@@ -126,6 +148,7 @@ export async function listProducts(query) {
     throw createHttpError(400, 'El parámetro "limit" debe ser un entero >= 1.');
   }
 
+  const isUser = Boolean(user && resolveRoleName(user) === 'Usuario');
   const result = await ProductModel.findAll({
     category,
     search,
@@ -135,6 +158,7 @@ export async function listProducts(query) {
     orderDir: order_dir,
     page: pageNum,
     limit: limitNum,
+    is_user: isUser,
   });
 
   return {
@@ -151,11 +175,15 @@ export async function getCategories() {
   return { categories };
 }
 
-export async function getProductById(id) {
+export async function getProductById(id, user) {
   const productId = validateProductId(id);
   const product = await ProductModel.findById(productId);
   if (!product) {
     throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
+  }
+
+  if (user && resolveRoleName(user) === 'Usuario' && !product.public) {
+    throw createHttpError(403, 'No tienes permisos para acceder a este producto.');
   }
 
   return buildProductResponse(product);

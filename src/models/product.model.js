@@ -40,6 +40,7 @@ export function ProductModelFactory(repo) {
       orderDir = 'ASC',
       page = 1,
       limit = 20,
+      is_user = false,
     } = {}) => {
       const safePage = Math.max(1, Math.floor(page));
       const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
@@ -52,6 +53,10 @@ export function ProductModelFactory(repo) {
       const qb = repo.createQueryBuilder('p')
         .where('p.is_active = :active', { active: true })
         .andWhere('p.deleted_at IS NULL');
+
+      if (is_user) {
+        qb.andWhere('p.public = :isPublic', { isPublic: true });
+      }
 
       if (category) {
         qb.andWhere('LOWER(p.category_name) = LOWER(:category)', { category });
