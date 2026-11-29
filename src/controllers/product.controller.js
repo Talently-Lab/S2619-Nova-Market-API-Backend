@@ -1,7 +1,7 @@
 import {
   listProducts,
   getCategories,
-  getProductByCode,
+  getProductById,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -35,10 +35,10 @@ export async function getProductCategories(req, res, next) {
   }
 }
 
-// GET /api/products/:code
+// GET /api/products/:id
 export async function getProduct(req, res, next) {
   try {
-    const product = await getProductByCode(req.params.code);
+    const product = await getProductById(req.params.id);
     return res.status(200).json({
       status_code: 200,
       status_description: 'Producto obtenido correctamente.',
@@ -63,10 +63,10 @@ export async function postProduct(req, res, next) {
   }
 }
 
-// PUT /api/products/:code (Admin)
+// PUT /api/products/:id (Admin)
 export async function putProduct(req, res, next) {
   try {
-    const product = await updateProduct(req.params.code, req.body);
+    const product = await updateProduct(req.params.id, req.body);
     return res.status(200).json({
       status_code: 200,
       status_description: 'Producto actualizado correctamente.',
@@ -77,10 +77,10 @@ export async function putProduct(req, res, next) {
   }
 }
 
-// DELETE /api/products/:code (Admin)
+// DELETE /api/products/:id (Admin)
 export async function deleteProductHandler(req, res, next) {
   try {
-    const result = await deleteProduct(req.params.code);
+    const result = await deleteProduct(req.params.id);
     return res.status(200).json({
       status_code: 200,
       status_description: result.message,

@@ -1,10 +1,22 @@
 import { AppDataSource } from '../config/database.js';
-import { Product } from '../entities/Product.js';
+import { Product, ProductStockStatus } from '../entities/Product.js';
 
 const productRepository = AppDataSource.getRepository(Product);
+const OUT_OF_STOCK_THRESHOLD = 0;
+const LOW_STOCK_MAXIMUM = 4;
+
+function defineStockStatus(stock) {
+  if (!Number.isInteger(stock) || stock < OUT_OF_STOCK_THRESHOLD) {
+    throw new TypeError('El stock debe ser un entero no negativo.');
+  }
+
+  if (stock === OUT_OF_STOCK_THRESHOLD) return ProductStockStatus.OUT_OF_STOCK;
+  if (stock <= LOW_STOCK_MAXIMUM) return ProductStockStatus.LOW_STOCK;
+  return ProductStockStatus.NORMAL;
+}
 
 export function ProductModelFactory(repo) {
-  return {
+  const model = {
     /**
      * Listar productos activos y no eliminados con filtros opcionales.
      * Todos los parámetros son opcionales.
@@ -62,10 +74,10 @@ export function ProductModelFactory(repo) {
       return { data, total, page: safePage, limit: safeLimit };
     },
 
-    /** Busca por code; devuelve null si no existe o está soft-deleted. */
-    findByCode: async (code) => {
+    /** Busca por ID; devuelve null si no existe o está soft-deleted. */
+    findById: async (id) => {
       return repo.createQueryBuilder('p')
-        .where('p.code = :code', { code })
+        .where('p.id = :id', { id })
         .andWhere('p.deleted_at IS NULL')
         .getOne();
     },
@@ -89,36 +101,58 @@ export function ProductModelFactory(repo) {
 
     /** Crea un producto nuevo y lo devuelve. */
     create: async (data) => {
-      const entity = repo.create(data);
+      const productData = {
+        ...data,
+        stock_status: defineStockStatus(data.stock ?? 0),
+      };
+      const entity = repo.create(productData);
       return repo.save(entity);
     },
 
     /** Actualiza los campos indicados. Devuelve el producto actualizado o null si no existe. */
-    updateByCode: async (code, data) => {
+    updateById: async (id, data) => {
       const product = await repo.createQueryBuilder('p')
-        .where('p.code = :code', { code })
+        .where('p.id = :id', { id })
         .andWhere('p.deleted_at IS NULL')
         .getOne();
 
       if (!product) return null;
 
-      Object.assign(product, data);
+      const productData = {
+        ...data,
+        stock_status: defineStockStatus(data.stock ?? product.stock),
+      };
+      Object.assign(product, productData);
       return repo.save(product);
     },
 
+    /** Recalcula y persiste el estado de stock del producto identificado por ID. */
+    checkStockStatusById: async (id) => {
+      const product = await model.findById(id);
+      if (!product) return null;
+
+      return model.updateById(id, {
+        stock_status: defineStockStatus(product.stock),
+      });
+    },
+
     /** Soft delete: pone deleted_at a ahora. Devuelve el producto o null. */
-    softDeleteByCode: async (code) => {
+    softDeleteById: async (id) => {
       const product = await repo.createQueryBuilder('p')
-        .where('p.code = :code', { code })
+        .where('p.id = :id', { id })
         .andWhere('p.deleted_at IS NULL')
         .getOne();
 
       if (!product) return null;
 
+      product.is_active = false;
+      await repo.save(product);
       await repo.softDelete({ id: product.id });
       return product;
     },
   };
+
+  return model;
 }
 
 export const ProductModel = ProductModelFactory(productRepository);

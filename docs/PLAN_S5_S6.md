@@ -82,12 +82,12 @@ cancelled → (terminal)
 |---|--------|----------------------------|-------------|----------------------------------|
 | 1 | GET    | /api/products              | Pública     | Listar activos, no eliminados, con filtros |
 | 2 | GET    | /api/products/categories   | Pública     | Listar categorías distintas      |
-| 3 | GET    | /api/products/:code        | Pública     | Detalle por code (no eliminados) |
+| 3 | GET    | /api/products/:id          | Pública     | Detalle por ID (no eliminados)   |
 | 4 | POST   | /api/products              | Admin       | Crear producto                   |
-| 5 | PUT    | /api/products/:code        | Admin       | Actualizar producto completo     |
-| 6 | DELETE | /api/products/:code        | Admin       | Soft delete                      |
+| 5 | PUT    | /api/products/:id          | Admin       | Actualizar producto completo     |
+| 6 | DELETE | /api/products/:id          | Admin       | Soft delete                      |
 
-> Nota: el stub actual de `PATCH /:code` se reemplazará por `PUT /:code`.
+> Nota: el stub actual de `PATCH /:code` se reemplazará por `PUT /:id`.
 
 ### Fase 2 — S6 Pedidos
 
