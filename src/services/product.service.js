@@ -148,7 +148,7 @@ export async function listProducts(query, user) {
     throw createHttpError(400, 'El parámetro "limit" debe ser un entero >= 1.');
   }
 
-  const isUser = Boolean(user && resolveRoleName(user) === 'Usuario');
+  const isUser = Boolean((user && resolveRoleName(user) === 'Usuario') || !user);
   const result = await ProductModel.findAll({
     category,
     search,
@@ -182,7 +182,7 @@ export async function getProductById(id, user) {
     throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
   }
 
-  if (user && resolveRoleName(user) === 'Usuario' && !product.public) {
+  if (user && resolveRoleName(user) === 'Usuario' && !product.public || !user) {
     throw createHttpError(403, 'No tienes permisos para acceder a este producto.');
   }
 
