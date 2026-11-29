@@ -43,13 +43,6 @@ function validateProductBody(body, { isUpdate = false } = {}) {
       throw createHttpError(400, 'El campo "stock" debe ser un entero >= 0.');
     }
   }
-
-  if (body.category_id !== undefined) {
-    const catId = Number(body.category_id);
-    if (!Number.isInteger(catId) || catId <= 0) {
-      throw createHttpError(400, 'El campo "category_id" debe ser un entero positivo.');
-    }
-  }
 }
 
 function sanitizeProductData(body, { isUpdate = false } = {}) {
@@ -63,7 +56,6 @@ function sanitizeProductData(body, { isUpdate = false } = {}) {
 
   if (data.price !== undefined) data.price = Number(data.price);
   if (data.stock !== undefined) data.stock = Number(data.stock);
-  if (data.category_id !== undefined) data.category_id = Number(data.category_id);
   if (data.code !== undefined) data.code = String(data.code).trim();
   if (data.name !== undefined) data.name = String(data.name).trim();
   if (data.category_name !== undefined) data.category_name = String(data.category_name).trim() || null;

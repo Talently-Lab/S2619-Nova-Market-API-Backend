@@ -53,6 +53,7 @@ export const Product = new EntitySchema({
     },
     category_id: {
       type: 'int',
+      nullable: true,
     },
     category_name: {
       type: 'varchar',
