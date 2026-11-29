@@ -1,6 +1,12 @@
 
 import { EntitySchema } from 'typeorm';
 
+export const ProductStockStatus = Object.freeze({
+  OUT_OF_STOCK: 'SIN STOCK',
+  LOW_STOCK: 'STOCK BAJO',
+  NORMAL: 'NORMAL',
+});
+
 export const Product = new EntitySchema({
   name: 'Product',
   tableName: 'products',
@@ -36,8 +42,18 @@ export const Product = new EntitySchema({
       type: 'int',
       default: 0,
     },
+    stock_status: {
+      type: 'varchar',
+      nullable: true,
+      default: null,
+    },
+    public: {
+      type: 'boolean',
+      default: true,
+    },
     category_id: {
       type: 'int',
+      nullable: true,
     },
     category_name: {
       type: 'varchar',

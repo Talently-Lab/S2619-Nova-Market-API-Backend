@@ -4,6 +4,23 @@ import { createHttpError } from '../utils/http-error.js';
 // ─── Helpers de validación ────────────────────────────────────────────────────
 
 const REQUIRED_CREATE_FIELDS = ['code', 'name', 'price'];
+const ROLE_ID_MAP = {
+  1: 'Usuario',
+  2: 'Admin',
+};
+
+function resolveRoleName(payload) {
+  if (typeof payload?.roleDescription === 'string' && payload.roleDescription.trim()) {
+    return payload.roleDescription.trim();
+  }
+
+  const roleId = Number(payload?.roleId);
+  if (Number.isInteger(roleId) && ROLE_ID_MAP[roleId]) {
+    return ROLE_ID_MAP[roleId];
+  }
+
+  throw createHttpError(500, 'no se pudo obtener el rol del usuario');
+}
 
 function validateProductBody(body, { isUpdate = false } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -43,17 +60,10 @@ function validateProductBody(body, { isUpdate = false } = {}) {
       throw createHttpError(400, 'El campo "stock" debe ser un entero >= 0.');
     }
   }
-
-  if (body.category_id !== undefined) {
-    const catId = Number(body.category_id);
-    if (!Number.isInteger(catId) || catId <= 0) {
-      throw createHttpError(400, 'El campo "category_id" debe ser un entero positivo.');
-    }
-  }
 }
 
 function sanitizeProductData(body, { isUpdate = false } = {}) {
-  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'stock', 'category_id', 'category_name', 'is_active'];
+  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'stock', 'stock_status', 'public', 'is_published', 'category_id', 'category_name', 'is_active'];
   const data = {};
   for (const key of allowed) {
     if (body[key] !== undefined) {
@@ -61,14 +71,26 @@ function sanitizeProductData(body, { isUpdate = false } = {}) {
     }
   }
 
+  if (data.is_published !== undefined) {
+    data.public = data.is_published;
+    delete data.is_published;
+  }
+
   if (data.price !== undefined) data.price = Number(data.price);
   if (data.stock !== undefined) data.stock = Number(data.stock);
-  if (data.category_id !== undefined) data.category_id = Number(data.category_id);
   if (data.code !== undefined) data.code = String(data.code).trim();
   if (data.name !== undefined) data.name = String(data.name).trim();
   if (data.category_name !== undefined) data.category_name = String(data.category_name).trim() || null;
 
   return data;
+}
+
+function validateProductId(id) {
+  const productId = Number(id);
+  if (!Number.isInteger(productId) || productId <= 0) {
+    throw createHttpError(400, 'El ID del producto debe ser un entero positivo.');
+  }
+  return productId;
 }
 
 function buildProductResponse(product) {
@@ -80,6 +102,8 @@ function buildProductResponse(product) {
     price: Number(product.price),
     image_url: product.image_url ?? null,
     stock: product.stock,
+    stock_status: product.stock_status ?? null,
+    public: product.public,
     category_name: product.category_name ?? null,
     is_active: product.is_active,
     createdAt: product.createdAt,
@@ -89,7 +113,7 @@ function buildProductResponse(product) {
 
 // ─── Servicios ────────────────────────────────────────────────────────────────
 
-export async function listProducts(query) {
+export async function listProducts(query, user) {
   const {
     category,
     search,
@@ -124,6 +148,7 @@ export async function listProducts(query) {
     throw createHttpError(400, 'El parámetro "limit" debe ser un entero >= 1.');
   }
 
+  const isUser = Boolean((user && resolveRoleName(user) === 'Usuario') || !user);
   const result = await ProductModel.findAll({
     category,
     search,
@@ -133,6 +158,7 @@ export async function listProducts(query) {
     orderDir: order_dir,
     page: pageNum,
     limit: limitNum,
+    is_user: isUser,
   });
 
   return {
@@ -149,14 +175,15 @@ export async function getCategories() {
   return { categories };
 }
 
-export async function getProductByCode(code) {
-  if (!code || typeof code !== 'string') {
-    throw createHttpError(400, 'El código del producto es inválido.');
+export async function getProductById(id, user) {
+  const productId = validateProductId(id);
+  const product = await ProductModel.findById(productId);
+  if (!product) {
+    throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
   }
 
-  const product = await ProductModel.findByCode(code);
-  if (!product) {
-    throw createHttpError(404, `No se encontró el producto con código "${code}".`);
+  if (((user && resolveRoleName(user) === 'Usuario') || !user) && !product.public) {
+    throw createHttpError(403, 'No tienes permisos para acceder a este producto.');
   }
 
   return buildProductResponse(product);
@@ -175,31 +202,38 @@ export async function createProduct(body) {
   return buildProductResponse(product);
 }
 
-export async function updateProduct(code, body) {
+export async function updateProduct(id, body) {
+  const productId = validateProductId(id);
   validateProductBody(body, { isUpdate: true });
   const data = sanitizeProductData(body, { isUpdate: true });
 
+  const existingProduct = await ProductModel.findById(productId);
+  if (!existingProduct) {
+    throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
+  }
+
   // Si el body cambia el code, verificar que el nuevo code no esté en uso.
-  if (data.code && data.code !== code) {
+  if (data.code && data.code !== existingProduct.code) {
     const conflict = await ProductModel.findByCodeIncludingDeleted(data.code);
     if (conflict) {
       throw createHttpError(409, `Ya existe un producto con el código "${data.code}".`);
     }
   }
 
-  const updated = await ProductModel.updateByCode(code, data);
+  const updated = await ProductModel.updateById(productId, data);
   if (!updated) {
-    throw createHttpError(404, `No se encontró el producto con código "${code}".`);
+    throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
   }
 
   return buildProductResponse(updated);
 }
 
-export async function deleteProduct(code) {
-  const deleted = await ProductModel.softDeleteByCode(code);
+export async function deleteProduct(id) {
+  const productId = validateProductId(id);
+  const deleted = await ProductModel.softDeleteById(productId);
   if (!deleted) {
-    throw createHttpError(404, `No se encontró el producto con código "${code}".`);
+    throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
   }
 
-  return { message: `Producto "${code}" eliminado correctamente.` };
+  return { message: `Producto con ID "${productId}" eliminado correctamente.` };
 }

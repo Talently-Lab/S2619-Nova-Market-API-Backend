@@ -13,15 +13,14 @@ import {
 const router = Router();
 
 // ── Rutas públicas ────────────────────────────────────────────────────────────
-// IMPORTANTE: /categories debe ir antes de /:code para evitar que Express
-// interprete "categories" como un valor del parámetro :code.
+// IMPORTANTE: /categories debe ir antes de /:id para que Express no la tome como ID.
 router.get('/categories', getProductCategories);
 router.get('/', getProducts);
-router.get('/:code', getProduct);
+router.get('/:id', getProduct);
 
 // ── Rutas de administración (solo Admin) ─────────────────────────────────────
 router.post('/', authenticate, requireRole('Admin'), postProduct);
-router.put('/:code', authenticate, requireRole('Admin'), putProduct);
-router.delete('/:code', authenticate, requireRole('Admin'), deleteProductHandler);
+router.put('/:id', authenticate, requireRole('Admin'), putProduct);
+router.delete('/:id', authenticate, requireRole('Admin'), deleteProductHandler);
 
 export default router;
