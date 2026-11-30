@@ -170,7 +170,7 @@ export async function getAllOrders(query) {
 }
 
 /**
- * PATCH /api/orders/:id/status  (Admin)
+ * PUT /api/orders/:id/status  (Admin)
  * Valida transición y, si cancela, repone stock en la misma transacción.
  */
 export async function updateOrderStatus(orderId, body) {

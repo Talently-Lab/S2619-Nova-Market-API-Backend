@@ -5,7 +5,7 @@ import {
   postOrder,
   getMyOrdersHandler,
   getOrdersHandler,
-  patchOrderStatus,
+  putOrderStatus,
 } from '../controllers/order.controller.js';
 
 const router = Router();
@@ -20,7 +20,7 @@ router.get('/my', authenticate, getMyOrdersHandler);
 // GET /api/orders — todas las órdenes (solo Admin)
 router.get('/', authenticate, requireRole('Admin'), getOrdersHandler);
 
-// PATCH /api/orders/:id/status — cambiar estado (solo Admin)
-router.patch('/:id/status', authenticate, requireRole('Admin'), patchOrderStatus);
+// PUT /api/orders/:id/status — cambiar estado (solo Admin)
+router.put('/:id/status', authenticate, requireRole('Admin'), putOrderStatus);
 
 export default router;
