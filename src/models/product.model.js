@@ -87,16 +87,33 @@ export function ProductModelFactory(repo) {
         .getOne();
     },
 
-    /** Lista valores distintos de category_name (no nulos, productos activos y no eliminados). */
+    /** Lista valores distintos de category_name (no nulos, productos activos y no eliminados).
+     *  Normaliza tildes y mayúsculas para evitar duplicados como "Periféricos" / "perifericos".
+     *  Devuelve la primera forma encontrada (con tildes y capitalización original) por grupo.
+     */
     findCategories: async () => {
       const rows = await repo.createQueryBuilder('p')
-        .select('DISTINCT p.category_name', 'category_name')
+        .select('p.category_name', 'category_name')
         .where('p.is_active = :active', { active: true })
         .andWhere('p.deleted_at IS NULL')
         .andWhere('p.category_name IS NOT NULL')
         .orderBy('p.category_name', 'ASC')
         .getRawMany();
-      return rows.map((r) => r.category_name);
+
+      // Normaliza una cadena eliminando tildes y pasando a minúsculas
+      const normalize = (str) =>
+        str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+      // Deduplicar por clave normalizada, conservando el primer valor original encontrado
+      const seen = new Map();
+      for (const row of rows) {
+        const key = normalize(row.category_name);
+        if (!seen.has(key)) {
+          seen.set(key, row.category_name);
+        }
+      }
+
+      return [...seen.values()].sort((a, b) => a.localeCompare(b, 'es'));
     },
 
     /** Busca por code sin filtrar eliminados (uso interno). */
