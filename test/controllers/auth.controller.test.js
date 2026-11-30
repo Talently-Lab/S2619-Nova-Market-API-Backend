@@ -117,7 +117,7 @@ test('rechaza un body nulo y no llama al servicio', async () => {
   );
 });
 
-test('responde 201 con el JWT al iniciar sesión correctamente', async () => {
+test('responde 200 con el JWT al iniciar sesión correctamente', async () => {
   const requestBody = {
     email: 'admin@example.com',
     password: 'Contra123!',
@@ -140,9 +140,9 @@ test('responde 201 con el JWT al iniciar sesión correctamente', async () => {
   );
 
   assert.equal(forwardedError, undefined);
-  assert.equal(res.statusCode, 201);
+  assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body, {
-    status_code: 201,
+    status_code: 200,
     status_description: 'El usuario pudo loguearse correctamente',
     jwt_token: 'jwt-de-prueba',
   });

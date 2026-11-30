@@ -34,6 +34,7 @@ export const UserEntity = new EntitySchema({
     lastName: {
       type: 'varchar',
       name: 'Last_Name',
+      nullable: true,
     },
     password: {
       type: 'varchar',

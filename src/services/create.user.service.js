@@ -27,12 +27,11 @@ function validate_input_data(userData) {
       || Array.isArray(userData)
       || invalid_type_or_ausent_data(
         userData.name,
-        userData.last_name,
         userData.email,
         userData.password,
       )
     ) {
-        throw createHttpError(400, 'El cuerpo de la solicitud debe contener name, last_name, email y password de tipos válidos.');
+        throw createHttpError(400, 'El cuerpo de la solicitud debe contener name, email y password de tipos válidos.');
     }
 
     if (invalid_password(userData.password)) {
@@ -61,7 +60,7 @@ async function createNewUser(name, lastName, email, password) {
   
     return await UserModel.create({
         name: name.trim(),
-        lastName: lastName.trim(),
+        lastName: typeof lastName === 'string' ? lastName.trim() || null : null,
         email: email.trim().toLowerCase(),
         password: password,
         roleId: USER_ROLE_ID,
@@ -91,9 +90,8 @@ function validate_configured_jwt_secret() {
 
 
 
-function invalid_type_or_ausent_data(name, lastName, email, password) {
+function invalid_type_or_ausent_data(name, email, password) {
     return !is_non_empty_string(name)
-    || !is_non_empty_string(lastName)
     || !is_non_empty_string(email)
     || !is_non_empty_string(password);
 }
