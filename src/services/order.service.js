@@ -1,6 +1,18 @@
 import { OrderModel } from '../models/order.model.js';
+import { ProductModel } from '../models/product.model.js';
 import { ORDER_STATUSES } from '../entities/Order.entity.js';
 import { createHttpError } from '../utils/http-error.js';
+
+/** Recalcula stock_status de los productos tras cambiar su stock (fuera de la transacción del pedido). */
+async function refreshStockStatus(productIds) {
+  for (const id of new Set(productIds)) {
+    try {
+      await ProductModel.checkStockStatusById(id);
+    } catch (err) {
+      console.error(`No se pudo actualizar stock_status del producto ${id}:`, err.message);
+    }
+  }
+}
 
 // ─── Tabla de transiciones permitidas ────────────────────────────────────────
 // Solo se puede avanzar al estado destino si el estado actual está en la lista.
@@ -97,6 +109,7 @@ export async function createOrder(userId, body) {
   );
 
   const order = await OrderModel.createWithItems(userId, resolvedItems, total);
+  await refreshStockStatus(resolvedItems.map((item) => item.productId));
   return buildOrderResponse(order);
 }
 
@@ -182,5 +195,8 @@ export async function updateOrderStatus(orderId, body) {
   }
 
   const updated = await OrderModel.updateStatus(order, newStatus);
+  if (newStatus === 'cancelled') {
+    await refreshStockStatus((order.items ?? []).map((item) => item.product_id));
+  }
   return buildOrderResponse(updated);
 }

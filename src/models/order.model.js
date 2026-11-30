@@ -18,6 +18,7 @@ export const OrderModel = {
       .where('p.code = :code', { code })
       .andWhere('p.deleted_at IS NULL')
       .andWhere('p.is_active = :active', { active: true })
+      .andWhere('p.public = :pub', { pub: true })
       .getOne();
   },
 
