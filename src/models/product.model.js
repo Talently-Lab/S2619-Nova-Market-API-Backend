@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { AppDataSource } from '../config/database.js';
 import { Product, ProductStockStatus } from '../entities/Product.js';
 
@@ -128,17 +129,26 @@ export function ProductModelFactory(repo) {
       return [...seen.values()].sort((a, b) => a.localeCompare(b, 'es'));
     },
 
-    /** Busca por code sin filtrar eliminados (uso interno). */
-    findByCodeIncludingDeleted: async (code) => {
-      return repo.findOneBy({ code });
-    },
-
     /** Crea un producto nuevo y lo devuelve. */
     create: async (data) => {
       const productData = {
         ...data,
         stock_status: defineStockStatus(data.stock ?? 0),
       };
+
+      if (productData.code === undefined) {
+        const temporaryCode = `__pending_${randomUUID()}`;
+        return repo.manager.transaction(async (manager) => {
+          const entity = manager.create(Product, {
+            ...productData,
+            code: temporaryCode,
+          });
+          const product = await manager.save(Product, entity);
+          product.code = `PROD${product.id}`;
+          return manager.save(Product, product);
+        });
+      }
+
       const entity = repo.create(productData);
       return repo.save(entity);
     },

@@ -19,7 +19,6 @@ export const Product = new EntitySchema({
     code: {
       type: 'varchar',
       length: 150,
-      unique: true,
     },
     name: {
       type: 'varchar',
