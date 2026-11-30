@@ -32,6 +32,9 @@ function buildOrderResponse(order) {
     user_id: order.user_id,
     status: order.status,
     total: Number(order.total),
+    client_full_name: order.client_full_name ?? null,
+    city: order.city ?? null,
+    street: order.street ?? null,
     created_at: order.created_at,
     updated_at: order.updated_at,
     items: (order.items ?? []).map((item) => ({
@@ -53,12 +56,24 @@ function validateItemsInput(items) {
     if (!item || typeof item !== 'object') {
       throw createHttpError(400, `El ítem en la posición ${i} no es un objeto válido.`);
     }
-    if (typeof item.code !== 'string' || !item.code.trim()) {
-      throw createHttpError(400, `El ítem en la posición ${i} debe tener un campo "code" (string).`);
+    const productId = Number(item.product);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      throw createHttpError(400, `El ítem en la posición ${i} debe tener un ID de producto válido.`);
     }
     const qty = Number(item.quantity);
     if (!Number.isInteger(qty) || qty < 1) {
-      throw createHttpError(400, `El ítem con code "${item.code}" debe tener "quantity" entero >= 1.`);
+      throw createHttpError(400, `El ítem con ID "${item.product}" debe tener "quantity" entero >= 1.`);
+    }
+
+    const priceAtPurchase = Number(item.priceAtPurchase);
+    if (
+      item.priceAtPurchase === undefined
+      || item.priceAtPurchase === null
+      || item.priceAtPurchase === ''
+      || !Number.isFinite(priceAtPurchase)
+      || priceAtPurchase < 0
+    ) {
+      throw createHttpError(400, `El ítem con ID "${item.product}" debe tener "priceAtPurchase" numérico >= 0.`);
     }
   }
 }
@@ -67,8 +82,7 @@ function validateItemsInput(items) {
 
 /**
  * POST /api/orders
- * El cliente envía:  { items: [{ code: "PROD-001", quantity: 2 }, ...] }
- * El servidor calcula precios y total desde la BD.
+ * El cliente envía: { items: [{ product: 1, quantity: 2, priceAtPurchase: 10 }] }
  */
 export async function createOrder(userId, body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -77,38 +91,50 @@ export async function createOrder(userId, body) {
 
   validateItemsInput(body.items);
 
-  // Deduplicar por code (suma cantidades si el mismo producto viene repetido)
+  // Deduplicar por ID, conservando el precio por unidad de la solicitud.
   const deduped = new Map();
   for (const item of body.items) {
-    const code = item.code.trim();
-    deduped.set(code, (deduped.get(code) ?? 0) + Number(item.quantity));
+    const productId = Number(item.product);
+    const existing = deduped.get(productId);
+    if (existing) {
+      existing.quantity += Number(item.quantity);
+    } else {
+      deduped.set(productId, {
+        quantity: Number(item.quantity),
+        priceAtPurchase: Number(item.priceAtPurchase),
+      });
+    }
   }
 
   // Validar existencia, estado y stock de cada producto
   const resolvedItems = [];
-  for (const [code, quantity] of deduped.entries()) {
-    const product = await OrderModel.findActiveProductByCode(code);
+  for (const [id, item] of deduped.entries()) {
+    const product = await OrderModel.findActiveProductById(id);
     if (!product) {
-      throw createHttpError(404, `El producto con código "${code}" no existe o no está disponible.`);
+      throw createHttpError(404, `El producto con ID "${id}" no existe o no está disponible.`);
     }
-    if (product.stock < quantity) {
-      throw createHttpError(422, `Stock insuficiente para el producto "${code}". Disponible: ${product.stock}, solicitado: ${quantity}.`);
+    if (product.stock < item.quantity) {
+      throw createHttpError(422, `Stock insuficiente para el producto con ID "${id}". Disponible: ${product.stock}, solicitado: ${item.quantity}.`);
     }
     resolvedItems.push({
       productId: product.id,
-      productCode: code,
-      quantity,
-      unitPrice: Number(product.price),
+      productCode: product.code,
+      quantity: item.quantity,
+      unitPrice: item.priceAtPurchase,
     });
   }
 
-  // Calcular total en el servidor
-  const total = resolvedItems.reduce(
-    (sum, item) => sum + item.unitPrice * item.quantity,
-    0,
-  );
+  const total = typeof body.totalAmount === 'number' && Number.isFinite(body.totalAmount)
+    ? body.totalAmount
+    : resolvedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
-  const order = await OrderModel.createWithItems(userId, resolvedItems, total);
+  const shippingAddress = body.shippingAddress ?? {};
+  const order = await OrderModel.createWithItems(
+    userId,
+    resolvedItems,
+    total,
+    shippingAddress,
+  );
   await refreshStockStatus(resolvedItems.map((item) => item.productId));
   return buildOrderResponse(order);
 }

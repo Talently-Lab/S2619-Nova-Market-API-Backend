@@ -26,6 +26,18 @@ export const OrderEntity = new EntitySchema({
       precision: 10,
       scale: 2,
     },
+    client_full_name: {
+      type: 'varchar',
+      nullable: true,
+    },
+    city: {
+      type: 'varchar',
+      nullable: true,
+    },
+    street: {
+      type: 'varchar',
+      nullable: true,
+    },
     created_at: {
       type: 'timestamp',
       createDate: true,
