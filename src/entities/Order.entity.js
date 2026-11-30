@@ -1,7 +1,7 @@
 import { EntitySchema } from 'typeorm';
 import { Order } from './Order.js';
 
-export const ORDER_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
+export const ORDER_STATUSES = ['pending', 'confirmed', 'paid', 'shipped', 'delivered', 'cancelled'];
 
 export const OrderEntity = new EntitySchema({
   name: 'Order',

@@ -14,16 +14,6 @@ async function refreshStockStatus(productIds) {
   }
 }
 
-// ─── Tabla de transiciones permitidas ────────────────────────────────────────
-// Solo se puede avanzar al estado destino si el estado actual está en la lista.
-const ALLOWED_TRANSITIONS = {
-  pending:   ['paid', 'cancelled'],
-  paid:      ['shipped', 'cancelled'],
-  shipped:   ['delivered'],
-  delivered: [],           // terminal
-  cancelled: [],           // terminal
-};
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function buildOrderResponse(order) {
@@ -210,14 +200,6 @@ export async function updateOrderStatus(orderId, body) {
 
   if (order.status === newStatus) {
     throw createHttpError(422, `La orden ya se encuentra en estado "${newStatus}".`);
-  }
-
-  const allowed = ALLOWED_TRANSITIONS[order.status] ?? [];
-  if (!allowed.includes(newStatus)) {
-    throw createHttpError(
-      422,
-      `No se puede pasar de "${order.status}" a "${newStatus}". Transiciones válidas desde "${order.status}": ${allowed.length ? allowed.join(', ') : 'ninguna (estado terminal)'}.`,
-    );
   }
 
   const updated = await OrderModel.updateStatus(order, newStatus);
