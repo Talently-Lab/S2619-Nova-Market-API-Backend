@@ -67,7 +67,7 @@ function validateProductBody(body, { isUpdate = false } = {}) {
 }
 
 function sanitizeProductData(body, { isUpdate = false } = {}) {
-  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'imageUrl', 'stock', 'stock_status', 'public', 'is_published', 'category_id', 'category_name', 'is_active'];
+  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'imageUrl', 'stock', 'stock_status', 'public', 'is_published', 'category', 'category_id', 'category_name', 'is_active'];
   const data = {};
   for (const key of allowed) {
     if (body[key] !== undefined) {
@@ -83,6 +83,11 @@ function sanitizeProductData(body, { isUpdate = false } = {}) {
   if (data.imageUrl !== undefined) {
     data.image_url = data.imageUrl;
     delete data.imageUrl;
+  }
+
+  if (data.category !== undefined) {
+    data.category_name = data.category;
+    delete data.category;
   }
 
   if (data.price !== undefined) data.price = Number(data.price);
