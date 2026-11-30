@@ -59,7 +59,19 @@ export function ProductModelFactory(repo) {
       }
 
       if (category) {
-        qb.andWhere('LOWER(p.category_name) = LOWER(:category)', { category });
+        // Compara sin tildes y sin mayúsculas en ambos lados usando translate() de
+        // PostgreSQL (disponible sin extensiones). Esto hace que "perifericos"
+        // encuentre productos con category_name = "Periféricos".
+        qb.andWhere(
+          `LOWER(translate(p.category_name,
+            'áéíóúàèìòùâêîôûäëïöüãõñçÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÄËÏÖÜÃÕÑÇ',
+            'aeiouaeiouaeiouaeiouaonçAEIOUAEIOUAEIOUAEIOUAONC'
+          )) = LOWER(translate(:category,
+            'áéíóúàèìòùâêîôûäëïöüãõñçÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÄËÏÖÜÃÕÑÇ',
+            'aeiouaeiouaeiouaeiouaonçAEIOUAEIOUAEIOUAEIOUAONC'
+          ))`,
+          { category },
+        );
       }
       if (search) {
         qb.andWhere('p.name ILIKE :search', { search: `%${search}%` });
