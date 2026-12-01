@@ -15,6 +15,7 @@ export const AppDataSource = new DataSource({
     rejectUnauthorized: false,
   },
   applicationName: 'nova-market-api',
+
   entities: [Product, UserEntity, RoleEntity, OrderEntity, OrderItemEntity],
   subscribers: [UserSubscriber],
   migrations: ['src/migrations/*.js'],

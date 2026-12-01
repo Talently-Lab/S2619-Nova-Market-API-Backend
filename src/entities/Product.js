@@ -41,6 +41,7 @@ export const Product = new EntitySchema({
       type: 'int',
       default: 0,
     },
+
     stock_status: {
       type: 'varchar',
       nullable: true,
@@ -80,5 +81,6 @@ export const Product = new EntitySchema({
       nullable: true,
       deleteDate: true,
     },
+
   },
 });
