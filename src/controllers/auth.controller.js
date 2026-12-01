@@ -22,8 +22,8 @@ export const authController = ({ createUser, userLogin, protectedProfile }) => (
       validate_request_body(req.body);
       const jwtToken = await userLogin(req.body);
 
-      return res.status(201).json({
-        status_code: 201,
+      return res.status(200).json({
+        status_code: 200,
         status_description: 'El usuario pudo loguearse correctamente',
         jwt_token: jwtToken,
       });

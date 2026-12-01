@@ -16,7 +16,9 @@ API REST del e-commerce **NovaMarket** (periféricos, accesorios y gadgets tecno
 
 - **Autenticación:** registro, inicio de sesión y consulta del usuario autenticado.
 - **Roles:** `Usuario` y `Admin`, con middleware de autorización por rol.
-- **Productos:** catálogo público con filtros, orden y paginación; gestión completa para Admin con borrado lógico (soft delete), estado de stock (`stock_status`) y publicación.
+
+- **Productos:** catálogo público con filtros, orden y paginación; gestión completa para Admin con creación de productos, actualización, borrado lógico (soft delete), control de estado de stock (`stock_status`) y publicación.
+
 - **Pedidos:** creación de pedidos para usuarios y gestión de estados para Admin. El total se calcula siempre en el servidor y el stock se descuenta y se repone dentro de una transacción.
 
 El carrito de compras queda fuera del backend: se maneja en el frontend.
@@ -88,30 +90,20 @@ Las rutas protegidas esperan el encabezado `Authorization: Bearer <token>`. El t
 | POST | `/api/orders` | Autenticado | Crea un pedido a partir de los ítems |
 | GET | `/api/orders/my` | Autenticado | Lista los pedidos del usuario autenticado |
 | GET | `/api/orders` | Admin | Lista todos los pedidos, con filtro por estado y paginación |
-| PATCH | `/api/orders/:id/status` | Admin | Cambia el estado de un pedido |
 
-Ejemplo de cuerpo para crear un pedido (el servidor calcula precios y total):
+| PUT | `/api/orders/:id/status` | Admin | Cambia el estado de un pedido |
 
-```json
-{
-  "items": [
-    { "code": "PROD-001", "quantity": 2 },
-    { "code": "PROD-002", "quantity": 1 }
-  ]
-}
-```
 
 Estados de un pedido y transiciones permitidas:
 
 ```
-pending   -> paid | cancelled
-paid      -> shipped | cancelled
-shipped   -> delivered
-delivered -> (final)
-cancelled -> (final)
-```
 
-Al cancelar un pedido se repone el stock de sus productos y se recalcula el estado de stock.
+pending
+confirmed
+paid
+shipped
+delivered
+cancelled
 
 ## Respuestas y errores
 
@@ -146,5 +138,6 @@ src/
 
 ## Equipo de backend
 
-- Gabi: autenticación, base de datos, módulo de productos y despliegue.
+
+- Gabriel Alejandro Canteros Chuquipoma: autenticación, base de datos, módulo de productos y despliegue.
 - Christian Santibáñez Martínez: roles, módulo de pedidos y pruebas.
