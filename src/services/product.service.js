@@ -118,7 +118,7 @@ function buildProductResponse(product) {
     stock: product.stock,
     stock_status: product.stock_status ?? null,
     public: product.public,
-    category_name: product.category_name ?? null,
+    category: product.category_name ?? null,
     is_active: product.is_active,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
