@@ -93,12 +93,12 @@ Las rutas protegidas esperan el encabezado `Authorization: Bearer <token>`. El t
 
 Estados de un pedido:
 
-pending
-confirmed
-paid
-shipped
-delivered
-cancelled
++ pending
++ confirmed
++ paid
++ shipped
++ delivered
++ cancelled
 
 ## Respuestas y errores
 
