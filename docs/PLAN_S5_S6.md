@@ -96,7 +96,7 @@ cancelled → (terminal)
 | 7 | POST   | /api/orders                 | Autenticado    | Crear orden (reemplaza /create)  |
 | 8 | GET    | /api/orders/my              | Autenticado    | Mis órdenes con ítems            |
 | 9 | GET    | /api/orders                 | Admin          | Todas las órdenes, paginadas     |
-|10 | PATCH  | /api/orders/:id/status      | Admin          | Cambiar estado + reponer stock si cancela |
+|10 | PUT    | /api/orders/:id/status      | Admin          | Cambiar estado + reponer stock si cancela |
 
 ---
 

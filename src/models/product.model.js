@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { AppDataSource } from '../config/database.js';
 import { Product, ProductStockStatus } from '../entities/Product.js';
 
@@ -59,7 +60,19 @@ export function ProductModelFactory(repo) {
       }
 
       if (category) {
-        qb.andWhere('LOWER(p.category_name) = LOWER(:category)', { category });
+        // Compara sin tildes y sin mayúsculas en ambos lados usando translate() de
+        // PostgreSQL (disponible sin extensiones). Esto hace que "perifericos"
+        // encuentre productos con category_name = "Periféricos".
+        qb.andWhere(
+          `LOWER(translate(p.category_name,
+            'áéíóúàèìòùâêîôûäëïöüãõñçÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÄËÏÖÜÃÕÑÇ',
+            'aeiouaeiouaeiouaeiouaonçAEIOUAEIOUAEIOUAEIOUAONC'
+          )) = LOWER(translate(:category,
+            'áéíóúàèìòùâêîôûäëïöüãõñçÁÉÍÓÚÀÈÌÒÙÂÊÎÔÛÄËÏÖÜÃÕÑÇ',
+            'aeiouaeiouaeiouaeiouaonçAEIOUAEIOUAEIOUAEIOUAONC'
+          ))`,
+          { category },
+        );
       }
       if (search) {
         qb.andWhere('p.name ILIKE :search', { search: `%${search}%` });
@@ -87,21 +100,33 @@ export function ProductModelFactory(repo) {
         .getOne();
     },
 
-    /** Lista valores distintos de category_name (no nulos, productos activos y no eliminados). */
+    /** Lista valores distintos de category_name (no nulos, productos activos y no eliminados).
+     *  Normaliza tildes y mayúsculas para evitar duplicados como "Periféricos" / "perifericos".
+     *  Devuelve la primera forma encontrada (con tildes y capitalización original) por grupo.
+     */
     findCategories: async () => {
       const rows = await repo.createQueryBuilder('p')
-        .select('DISTINCT p.category_name', 'category_name')
+        .select('p.category_name', 'category_name')
         .where('p.is_active = :active', { active: true })
         .andWhere('p.deleted_at IS NULL')
         .andWhere('p.category_name IS NOT NULL')
         .orderBy('p.category_name', 'ASC')
         .getRawMany();
-      return rows.map((r) => r.category_name);
-    },
 
-    /** Busca por code sin filtrar eliminados (uso interno). */
-    findByCodeIncludingDeleted: async (code) => {
-      return repo.findOneBy({ code });
+      // Normaliza una cadena eliminando tildes y pasando a minúsculas
+      const normalize = (str) =>
+        str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+      // Deduplicar por clave normalizada, conservando el primer valor original encontrado
+      const seen = new Map();
+      for (const row of rows) {
+        const key = normalize(row.category_name);
+        if (!seen.has(key)) {
+          seen.set(key, row.category_name);
+        }
+      }
+
+      return [...seen.values()].sort((a, b) => a.localeCompare(b, 'es'));
     },
 
     /** Crea un producto nuevo y lo devuelve. */
@@ -110,6 +135,20 @@ export function ProductModelFactory(repo) {
         ...data,
         stock_status: defineStockStatus(data.stock ?? 0),
       };
+
+      if (productData.code === undefined) {
+        const temporaryCode = `__pending_${randomUUID()}`;
+        return repo.manager.transaction(async (manager) => {
+          const entity = manager.create(Product, {
+            ...productData,
+            code: temporaryCode,
+          });
+          const product = await manager.save(Product, entity);
+          product.code = `PROD${product.id}`;
+          return manager.save(Product, product);
+        });
+      }
+
       const entity = repo.create(productData);
       return repo.save(entity);
     },

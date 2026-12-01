@@ -1,7 +1,7 @@
 import { EntitySchema } from 'typeorm';
 import { Order } from './Order.js';
 
-export const ORDER_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
+export const ORDER_STATUSES = ['pending', 'confirmed', 'paid', 'shipped', 'delivered', 'cancelled'];
 
 export const OrderEntity = new EntitySchema({
   name: 'Order',
@@ -25,6 +25,18 @@ export const OrderEntity = new EntitySchema({
       type: 'decimal',
       precision: 10,
       scale: 2,
+    },
+    client_full_name: {
+      type: 'varchar',
+      nullable: true,
+    },
+    city: {
+      type: 'varchar',
+      nullable: true,
+    },
+    street: {
+      type: 'varchar',
+      nullable: true,
     },
     created_at: {
       type: 'timestamp',

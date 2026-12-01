@@ -9,13 +9,13 @@ const productRepository = () => AppDataSource.getRepository(Product);
 
 export const OrderModel = {
   /**
-   * Busca un producto por code, activo y no eliminado.
+   * Busca un producto por ID, activo y no eliminado.
    * Devuelve null si no existe.
    */
-  findActiveProductByCode: async (code) => {
+  findActiveProductById: async (id) => {
     return productRepository()
       .createQueryBuilder('p')
-      .where('p.code = :code', { code })
+      .where('p.id = :id', { id })
       .andWhere('p.deleted_at IS NULL')
       .andWhere('p.is_active = :active', { active: true })
       .andWhere('p.public = :pub', { pub: true })
@@ -27,15 +27,19 @@ export const OrderModel = {
    * @param {number} userId
    * @param {{ productCode: string, quantity: number, unitPrice: number, productId: number }[]} items
    * @param {number} total
+   * @param {{ fullName: string, city: string, street: string }} shippingAddress
    * @returns {Promise<Order>} orden con ítems
    */
-  createWithItems: async (userId, items, total) => {
+  createWithItems: async (userId, items, total, shippingAddress = {}) => {
     return AppDataSource.transaction(async (manager) => {
       // Crear la orden
       const order = manager.create(OrderEntity, {
         user_id: userId,
         status: 'pending',
         total,
+        client_full_name: shippingAddress.fullName,
+        city: shippingAddress.city,
+        street: shippingAddress.street,
       });
       const savedOrder = await manager.save(OrderEntity, order);
 

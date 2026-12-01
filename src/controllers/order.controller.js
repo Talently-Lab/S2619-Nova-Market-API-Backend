@@ -49,8 +49,8 @@ export async function getOrdersHandler(req, res, next) {
   }
 }
 
-// PATCH /api/orders/:id/status  (solo Admin)
-export async function patchOrderStatus(req, res, next) {
+// PUT /api/orders/:id/status  (solo Admin)
+export async function putOrderStatus(req, res, next) {
   try {
     const order = await updateOrderStatus(req.params.id, req.body);
     return res.status(200).json({

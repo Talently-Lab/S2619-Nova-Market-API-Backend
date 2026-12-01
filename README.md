@@ -88,7 +88,7 @@ Las rutas protegidas esperan el encabezado `Authorization: Bearer <token>`. El t
 | POST | `/api/orders` | Autenticado | Crea un pedido a partir de los ítems |
 | GET | `/api/orders/my` | Autenticado | Lista los pedidos del usuario autenticado |
 | GET | `/api/orders` | Admin | Lista todos los pedidos, con filtro por estado y paginación |
-| PATCH | `/api/orders/:id/status` | Admin | Cambia el estado de un pedido |
+| PUT | `/api/orders/:id/status` | Admin | Cambia el estado de un pedido |
 
 Ejemplo de cuerpo para crear un pedido (el servidor calcula precios y total):
 

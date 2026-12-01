@@ -3,7 +3,7 @@ import { createHttpError } from '../utils/http-error.js';
 
 // ─── Helpers de validación ────────────────────────────────────────────────────
 
-const REQUIRED_CREATE_FIELDS = ['code', 'name', 'price'];
+const REQUIRED_CREATE_FIELDS = ['name', 'price'];
 const ROLE_ID_MAP = {
   1: 'Usuario',
   2: 'Admin',
@@ -35,6 +35,10 @@ function validateProductBody(body, { isUpdate = false } = {}) {
     }
   }
 
+  if (typeof body.imageUrl !== 'string' || !body.imageUrl.trim()) {
+    throw createHttpError(400, 'El campo "imageUrl" es obligatorio.');
+  }
+
   if (body.code !== undefined) {
     if (typeof body.code !== 'string' || !body.code.trim()) {
       throw createHttpError(400, 'El campo "code" debe ser un string no vacío.');
@@ -63,7 +67,7 @@ function validateProductBody(body, { isUpdate = false } = {}) {
 }
 
 function sanitizeProductData(body, { isUpdate = false } = {}) {
-  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'stock', 'stock_status', 'public', 'is_published', 'category_id', 'category_name', 'is_active'];
+  const allowed = ['code', 'name', 'description', 'price', 'image_url', 'imageUrl', 'stock', 'stock_status', 'public', 'is_published', 'category', 'category_id', 'category_name', 'is_active'];
   const data = {};
   for (const key of allowed) {
     if (body[key] !== undefined) {
@@ -74,6 +78,16 @@ function sanitizeProductData(body, { isUpdate = false } = {}) {
   if (data.is_published !== undefined) {
     data.public = data.is_published;
     delete data.is_published;
+  }
+
+  if (data.imageUrl !== undefined) {
+    data.image_url = data.imageUrl;
+    delete data.imageUrl;
+  }
+
+  if (data.category !== undefined) {
+    data.category_name = data.category;
+    delete data.category;
   }
 
   if (data.price !== undefined) data.price = Number(data.price);
@@ -104,7 +118,7 @@ function buildProductResponse(product) {
     stock: product.stock,
     stock_status: product.stock_status ?? null,
     public: product.public,
-    category_name: product.category_name ?? null,
+    category: product.category_name ?? null,
     is_active: product.is_active,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
@@ -193,11 +207,6 @@ export async function createProduct(body) {
   validateProductBody(body);
   const data = sanitizeProductData(body);
 
-  const existing = await ProductModel.findByCodeIncludingDeleted(data.code);
-  if (existing) {
-    throw createHttpError(409, `Ya existe un producto con el código "${data.code}".`);
-  }
-
   const product = await ProductModel.create(data);
   return buildProductResponse(product);
 }
@@ -210,14 +219,6 @@ export async function updateProduct(id, body) {
   const existingProduct = await ProductModel.findById(productId);
   if (!existingProduct) {
     throw createHttpError(404, `No se encontró el producto con ID "${productId}".`);
-  }
-
-  // Si el body cambia el code, verificar que el nuevo code no esté en uso.
-  if (data.code && data.code !== existingProduct.code) {
-    const conflict = await ProductModel.findByCodeIncludingDeleted(data.code);
-    if (conflict) {
-      throw createHttpError(409, `Ya existe un producto con el código "${data.code}".`);
-    }
   }
 
   const updated = await ProductModel.updateById(productId, data);
