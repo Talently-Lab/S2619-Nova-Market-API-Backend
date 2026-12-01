@@ -120,7 +120,7 @@ test('rechaza datos faltantes o un email inválido sin llamar al modelo', async 
     await assertHttpError(
       createUser(input),
       400,
-      'El cuerpo de la solicitud debe contener name, last_name, email y password de tipos válidos.',
+      'El cuerpo de la solicitud debe contener name, email y password de tipos válidos.',
     );
   }
 
@@ -128,29 +128,39 @@ test('rechaza datos faltantes o un email inválido sin llamar al modelo', async 
   assert.equal(create.mock.calls.length, 0);
 });
 
-test('rechaza name o last_name ausentes, vacíos o de tipo inválido', async (t) => {
+test('rechaza name ausente, vacío o de tipo inválido', async (t) => {
   const { findByEmail, create } = mockUserModel(t);
   const invalidInputs = [
     { ...validUserData, name: undefined },
     { ...validUserData, name: '' },
     { ...validUserData, name: '   ' },
     { ...validUserData, name: 123 },
-    { ...validUserData, last_name: undefined },
-    { ...validUserData, last_name: '' },
-    { ...validUserData, last_name: '   ' },
-    { ...validUserData, last_name: 123 },
   ];
 
   for (const input of invalidInputs) {
     await assertHttpError(
       createUser(input),
       400,
-      'El cuerpo de la solicitud debe contener name, last_name, email y password de tipos válidos.',
+      'El cuerpo de la solicitud debe contener name, email y password de tipos válidos.',
     );
   }
 
   assert.equal(findByEmail.mock.calls.length, 0);
   assert.equal(create.mock.calls.length, 0);
+});
+
+test('permite crear usuarios sin last_name y persiste el campo como null', async (t) => {
+  setJwtSecret(t, 'secreto-solo-para-tests');
+  const { findByEmail, create } = mockUserModel(t);
+
+  await createUser({ ...validUserData, last_name: undefined });
+  await createUser({ ...validUserData, last_name: '' });
+  await createUser({ ...validUserData, last_name: 123 });
+
+  assert.equal(findByEmail.mock.calls.length, 3);
+  for (const call of create.mock.calls) {
+    assert.equal(call.arguments[0].lastName, null);
+  }
 });
 
 test('rechaza contraseñas que no cumplen todos los requisitos', async (t) => {

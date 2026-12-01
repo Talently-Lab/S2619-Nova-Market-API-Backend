@@ -1,21 +1,26 @@
-
 import { Router } from 'express';
-import { notImplemented } from './not-implemented.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
+import { requireRole } from '../middlewares/role.middleware.js';
 import {
-    getProducts,
-    getProduct
+  getProducts,
+  getProductCategories,
+  getProduct,
+  postProduct,
+  putProduct,
+  deleteProductHandler,
 } from '../controllers/product.controller.js';
 
 const router = Router();
 
-// Consultas
-router.get('/categories', notImplemented);
+// ── Rutas públicas ────────────────────────────────────────────────────────────
+// IMPORTANTE: /categories debe ir antes de /:id para que Express no la tome como ID.
+router.get('/categories', getProductCategories);
 router.get('/', getProducts);
-router.get('/:code', getProduct);
+router.get('/:id', getProduct);
 
-// Creación, actualización y eliminación
-router.post('/', notImplemented);
-router.patch('/:code', notImplemented);
-router.delete('/:code', notImplemented);
+// ── Rutas de administración (solo Admin) ─────────────────────────────────────
+router.post('/', authenticate, requireRole('Admin'), postProduct);
+router.put('/:id', authenticate, requireRole('Admin'), putProduct);
+router.delete('/:id', authenticate, requireRole('Admin'), deleteProductHandler);
 
 export default router;
